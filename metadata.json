@@ -1,0 +1,6 @@
+{
+  "name": "LifeLink Connect — ASIP_143 Organ Transport & V2I Green Corridor",
+  "description": "Smart Ambulance Priority System for Efficient Organ Transport with Multi-Criteria HLA/ABO Matching, ESP32 Cold-Chain Telemetry, and V2I Green Corridor Traffic Preemption.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
