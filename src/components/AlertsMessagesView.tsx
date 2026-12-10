@@ -1,7 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
-  Send,
+  Bell,
   KeyRound,
+  MessageSquare,
+  Send,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -12,6 +15,7 @@ import {
   SecureMessage,
 } from '../types/lifelink';
 import { decryptMessageWebCrypto } from '../utils/clinicalMath';
+import { SPRING_APPLE } from '../utils/motionConfig';
 
 interface AlertsMessagesViewProps {
   alerts: PriorityAlert[];
@@ -44,6 +48,7 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
   >({});
 
   const priorityOrder: Record<PriorityLevel, number> = { P1: 1, P2: 2, P3: 3 };
+  const unreadAlertsCount = alerts.filter((a) => !a.acknowledged).length;
 
   const sortedAlerts = useMemo(() => {
     return [...alerts].sort((a, b) => {
@@ -63,8 +68,7 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draftText.trim()) return;
-    const caseTag =
-      selectedCaseRef === 'All' ? 'CASE-8821' : selectedCaseRef;
+    const caseTag = selectedCaseRef === 'All' ? 'CASE-8821' : selectedCaseRef;
     onSendMessage(recipientChannel, caseTag, draftText.trim());
     setDraftText('');
   };
@@ -84,109 +88,152 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
     }));
   };
 
+  const TopCommsSwitch = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        role="tablist"
+        aria-label="Comms and Alerts Switcher"
+        className="inline-flex items-center gap-1 p-1 rounded-xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.08]"
+      >
+        {(
+          [
+            { id: 'messages', label: 'E2EE Dispatch', route: '/messages' as RoutePath, icon: MessageSquare, testId: 'subnav-messages' },
+            { id: 'alerts', label: `System Alerts (${unreadAlertsCount})`, route: '/alerts' as RoutePath, icon: Bell, testId: 'nav-/alerts' },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isSelected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              data-testid={tab.testId}
+              aria-selected={isSelected}
+              onClick={() => onNavigate(tab.route)}
+              className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isSelected
+                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+              }`}
+            >
+              {isSelected && (
+                <motion.span
+                  layoutId="comms-alerts-subtab"
+                  transition={SPRING_APPLE}
+                  className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-800 shadow-xs border border-zinc-200/70 dark:border-white/[0.08]"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                <Icon className="w-3.5 h-3.5 text-emerald-500" />
+                <span>{tab.label}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   if (activeTab === 'alerts') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-6">
+        {TopCommsSwitch}
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.08] pb-5">
           <div>
-            <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              05. Real-Time Clinical & Telemetry Event Feed
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Real-Time Clinical &amp; Hardware Event Feed
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white mt-1">
-              Priority Alerts & Thermal Excursion Log
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 dark:text-white mt-1">
+              System Alerts &amp; Thermal Excursion Log
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-0.5 p-1 bg-neutral-200/75 dark:bg-neutral-900 rounded-lg">
-              <button
-                type="button"
-                data-testid="sort-alerts-priority"
-                onClick={() => setAlertSort('priority')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  alertSort === 'priority'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                Sort by Priority
-              </button>
-              <button
-                type="button"
-                data-testid="sort-alerts-time"
-                onClick={() => setAlertSort('time')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  alertSort === 'time'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                Sort by Time
-              </button>
-            </div>
-
+          <div className="flex items-center gap-1 p-1 bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.08] rounded-xl self-start">
             <button
               type="button"
-              onClick={() => onNavigate('/messages')}
-              className="px-4 py-2 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold transition-colors cursor-pointer"
+              data-testid="sort-alerts-priority"
+              onClick={() => setAlertSort('priority')}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                alertSort === 'priority'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400'
+              }`}
             >
-              Open E2EE Comms →
+              Priority
+            </button>
+            <button
+              type="button"
+              data-testid="sort-alerts-time"
+              onClick={() => setAlertSort('time')}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                alertSort === 'time'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400'
+              }`}
+            >
+              Latest
             </button>
           </div>
         </div>
 
-        <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl divide-y divide-neutral-200 dark:divide-neutral-800">
+        <section className="command-surface rounded-2xl divide-y divide-zinc-200/80 dark:divide-white/[0.08] overflow-hidden">
           {sortedAlerts.map((alert) => (
             <div
               key={alert.id}
               data-testid={`alert-item-${alert.id}`}
-              className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors"
+              className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                   <span
                     className={`font-semibold ${
                       alert.priority === 'P1'
-                        ? 'text-rose-600 dark:text-rose-400'
+                        ? 'text-rose-500'
                         : alert.priority === 'P2'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-sky-600 dark:text-sky-400'
+                          ? 'text-amber-500'
+                          : 'text-sky-500'
                     }`}
                   >
-                    {alert.priority === 'P1' ? '✖ P1 Critical' : alert.priority === 'P2' ? '▲ P2 Urgent' : '● P3 Info'}
+                    {alert.priority === 'P1'
+                      ? '✖ P1 Critical'
+                      : alert.priority === 'P2'
+                        ? '▲ P2 Urgent'
+                        : '● P3 Info'}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-neutral-600 dark:text-neutral-400">{alert.category}</span>
+                  <span className="text-zinc-500 dark:text-zinc-400">{alert.category}</span>
                   {alert.caseId && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-emerald-700 dark:text-emerald-400">
+                      <span className="text-emerald-600 dark:text-emerald-400">
                         Ref {alert.caseId}
                       </span>
                     </>
                   )}
                   <span aria-hidden="true">·</span>
-                  <span className="text-neutral-400">{alert.timestampIso}</span>
+                  <span className="text-zinc-400 tabular-nums">{alert.timestampIso}</span>
                 </div>
 
-                <h2 className="font-display text-base font-bold text-neutral-950 dark:text-white">
+                <h2 className="font-display text-base font-bold text-zinc-950 dark:text-white">
                   {alert.title}
                 </h2>
-                <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   {alert.description}
                 </p>
               </div>
 
               <div className="shrink-0">
                 {alert.acknowledged ? (
-                  <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
                     ● Acknowledged
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onAcknowledgeAlert(alert.id)}
-                    className="px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold text-neutral-900 dark:text-white transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-900 dark:text-white transition-colors cursor-pointer"
                   >
                     Acknowledge
                   </button>
@@ -199,47 +246,47 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
     );
   }
 
-  // E2EE Secure Messages View
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-6">
+      {TopCommsSwitch}
+
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.08] pb-5">
         <div>
-          <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            05. End-to-End Encrypted Coordination · WebCrypto API (AES-256-GCM)
+          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            End-to-End Encrypted Coordination · WebCrypto AES-256-GCM
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white mt-1">
-            Surgeon & Traffic Control Secure Dispatch Channel
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 dark:text-white mt-1">
+            Surgeon &amp; Traffic Control Secure Dispatch
           </h1>
         </div>
 
         <button
           type="button"
           onClick={() => setShowCipherInspector((v) => !v)}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-mono text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111114] text-xs font-mono text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20 transition-colors cursor-pointer self-start"
         >
           <KeyRound className="w-3.5 h-3.5" />
           {showCipherInspector ? 'Hide AES-GCM Envelopes' : 'Show AES-GCM Envelopes'}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Case Context & Channel Roster */}
-        <aside className="lg:col-span-4 bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl divide-y divide-neutral-200 dark:divide-neutral-800">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside className="lg:col-span-4 command-surface rounded-2xl divide-y divide-zinc-200/80 dark:divide-white/[0.08]">
           <div className="p-5 space-y-3">
-            <h2 className="text-xs font-semibold text-neutral-900 dark:text-white">
-              Filter by Surgical Case Context
+            <h2 className="text-xs font-semibold text-zinc-950 dark:text-white">
+              Surgical Case Channels
             </h2>
             <div className="space-y-1.5">
               {[
                 { id: 'All', label: 'All Active Corridor Channels', sub: '3 Verified Nodes' },
                 {
                   id: 'CASE-8821',
-                  label: 'Case #8821 · Rajesh Kumar (P-2026-00001)',
+                  label: 'Case #8821 · Rajesh Kumar',
                   sub: '#309 Heart (O+) · Apollo → Sri Jayadeva',
                 },
                 {
                   id: 'CASE-8904',
-                  label: 'Case #8904 · Priya Sharma (P-2026-00002)',
+                  label: 'Case #8904 · Priya Sharma',
                   sub: '#402 Kidney (A+) · Fortis → Apollo',
                 },
               ].map((ctx) => (
@@ -247,10 +294,10 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
                   key={ctx.id}
                   type="button"
                   onClick={() => setSelectedCaseRef(ctx.id)}
-                  className={`w-full p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`w-full p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                     selectedCaseRef === ctx.id
-                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-neutral-50 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200'
+                      ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-zinc-950 dark:border-white'
+                      : 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200/80 dark:border-white/[0.06] text-zinc-800 dark:text-zinc-200'
                   }`}
                 >
                   <div className="text-xs font-semibold">{ctx.label}</div>
@@ -260,41 +307,35 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
             </div>
           </div>
 
-          <div className="p-5 space-y-2.5 text-xs">
-            <div className="font-semibold text-neutral-900 dark:text-white">
-              Verified ECDH & WebCrypto Key Roster
+          <div className="p-5 space-y-2 text-xs">
+            <div className="font-semibold text-zinc-950 dark:text-white">
+              Verified WebCrypto Key Roster
             </div>
-            <div className="space-y-2 font-mono text-neutral-600 dark:text-neutral-400">
-              <div>● Dr. Dhanush Kumar M (Chief Surgeon · OR-2)</div>
-              <div>● Dr. Emily Chen (Transplant Coordinator)</div>
+            <div className="space-y-1.5 font-mono text-zinc-600 dark:text-zinc-400 text-[11px]">
+              <div>● Dr. Dhanush Kumar M (Chief Surgeon)</div>
+              <div>● Dr. Emily Chen (Coordinator)</div>
               <div>● Traffic Control (VAC Bengaluru South)</div>
-              <div className="pt-1 text-[10px] text-neutral-500">
-                Key Fingerprint: SHA256:4153-4950-3134-334C-GCM256
-              </div>
             </div>
           </div>
         </aside>
 
-        {/* Right: Encrypted Message Stream & Composer */}
-        <section className="lg:col-span-8 bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl flex flex-col overflow-hidden">
-          <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-xs">
+        <section className="lg:col-span-8 command-surface rounded-2xl flex flex-col overflow-hidden">
+          <div className="p-5 border-b border-zinc-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
-              <span className="font-semibold text-neutral-950 dark:text-white">
-                Channel: Dr. Dhanush Kumar M ⇄ Dr. Emily Chen ⇄ Traffic Control
+              <span className="font-semibold text-zinc-950 dark:text-white">
+                Dr. Dhanush Kumar M ⇄ Dr. Emily Chen ⇄ Traffic Control
               </span>
-              <span className="mx-2 text-neutral-400">·</span>
-              <span className="font-mono text-neutral-500">
-                Operator: {currentUser.name}
-              </span>
+              <span className="mx-2 text-zinc-400">·</span>
+              <span className="font-mono text-zinc-500">Operator: {currentUser.name}</span>
             </div>
-            <span className="font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
-              ● WebCrypto AES-256-GCM
+            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+              ● AES-256-GCM
             </span>
           </div>
 
           <div
             data-testid="e2ee-message-list"
-            className="p-6 space-y-4 max-h-[460px] overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800/60"
+            className="p-5 sm:p-6 space-y-4 max-h-[460px] overflow-y-auto divide-y divide-zinc-100 dark:divide-white/[0.06]"
           >
             {filteredMessages.map((msg) => {
               const verification = verifiedMessagesMap[msg.id];
@@ -302,23 +343,23 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
                 <div key={msg.id} className="pt-4 first:pt-0 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-neutral-950 dark:text-white">
+                      <span className="font-semibold text-zinc-950 dark:text-white">
                         {msg.senderName} ({msg.senderRole})
                       </span>
-                      <span className="text-neutral-400">→</span>
-                      <span className="text-neutral-500">{msg.recipientGroup}</span>
+                      <span className="text-zinc-400">→</span>
+                      <span className="text-zinc-500">{msg.recipientGroup}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-neutral-500">
+                    <span className="font-mono text-[11px] tabular-nums text-zinc-500">
                       {msg.caseId} · {msg.timestampIso}
                     </span>
                   </div>
 
-                  <p className="text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed">
+                  <p className="text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
                     {msg.plaintext}
                   </p>
 
                   {showCipherInspector && (
-                    <div className="pt-1 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-neutral-500">
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-zinc-500">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>Cipher: {msg.ciphertextPreview}</span>
                         <span>·</span>
@@ -331,22 +372,18 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
                         type="button"
                         data-testid={`verify-cipher-${msg.id}`}
                         onClick={() => handleVerifyWebCrypto(msg)}
-                        className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
-                        Verify & Decrypt Ciphertext
+                        Verify Ciphertext
                       </button>
                     </div>
                   )}
 
                   {verification && (
-                    <div className="mt-2 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-mono text-emerald-800 dark:text-emerald-300 space-y-0.5">
-                      <div className="font-semibold">
-                        ✓ {verification.algorithm}
-                      </div>
-                      <div>
-                        Decrypted Output: &ldquo;{verification.decryptedPlaintext}&rdquo;
-                      </div>
+                    <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-700 dark:text-emerald-300 space-y-0.5">
+                      <div className="font-semibold">✓ {verification.algorithm}</div>
+                      <div>Decrypted: &ldquo;{verification.decryptedPlaintext}&rdquo;</div>
                     </div>
                   )}
                 </div>
@@ -356,10 +393,10 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
 
           <form
             onSubmit={handleSend}
-            className="p-5 bg-neutral-50 dark:bg-neutral-900/50 border-t border-neutral-200 dark:border-neutral-800 space-y-3"
+            className="p-5 bg-zinc-50/70 dark:bg-zinc-900/40 border-t border-zinc-200/80 dark:border-white/[0.08] space-y-3"
           >
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-neutral-500">Recipient:</span>
+              <span className="text-zinc-500">Recipient:</span>
               {[
                 'Dr. Emily Chen (Transplant Coordinator)',
                 'Dr. Dhanush Kumar M (Chief Surgeon)',
@@ -369,10 +406,10 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
                   key={rec}
                   type="button"
                   onClick={() => setRecipientChannel(rec)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     recipientChannel === rec
-                      ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                      : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700'
+                      ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                      : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08]'
                   }`}
                 >
                   {rec.split(' (')[0]}
@@ -386,16 +423,16 @@ export const AlertsMessagesView: React.FC<AlertsMessagesViewProps> = ({
                 data-testid="e2ee-message-input"
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
-                placeholder="Transmit WebCrypto AES-256-GCM encrypted surgical or V2I directive..."
-                className="flex-1 px-3.5 py-2.5 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-xs text-neutral-950 dark:text-white focus:outline-none focus:border-neutral-900 dark:focus:border-white"
+                placeholder="Transmit AES-256-GCM encrypted directive..."
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] text-xs text-zinc-950 dark:text-white focus:outline-none focus:border-emerald-500/60"
               />
               <button
                 type="submit"
                 data-testid="e2ee-send-btn"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                Encrypt & Send
+                Send
               </button>
             </div>
           </form>

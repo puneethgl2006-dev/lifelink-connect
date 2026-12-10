@@ -17,6 +17,11 @@ import {
   ActiveCase,
   DemoAccount,
   DonorOrgan,
+  HardwareJ1Signal,
+  HardwareJ1State,
+  HardwareJ2Signal,
+  HardwareJ2State,
+  HardwarePreemptionEvent,
   Patient,
   PriorityAlert,
   SecureMessage,
@@ -148,9 +153,40 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Enable CORS so Raspberry Pi 4 / ESP32 devices on the same Wi-Fi hotspot can POST telemetry
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '2mb' }));
 
   let dbState: ServerDatabaseState = loadDatabase();
+
+  // In-memory Real-Time Hardware Store (Junction 1 Pi 4 + Junction 2 433 MHz LoRa RX ESP32)
+  let hardwareJ1: HardwareJ1State = {
+    sig: 'RED',
+    amb: 0,
+    visual: false,
+    siren_detected: false,
+    siren_hz: 0,
+    lora_tx: false,
+    countdown: 0,
+  };
+  let hardwareJ2: HardwareJ2State = {
+    sig: 'RED',
+    lora_rx: false,
+    rssi: 0,
+  };
+  let lastSeenJ1 = 0;
+  let lastSeenJ2 = 0;
+  let hardwareEventLog: HardwarePreemptionEvent[] = [];
 
   // 1. Get Full Authoritative State
   app.get('/api/state', (_req, res) => {
@@ -381,7 +417,144 @@ async function startServer() {
     });
   });
 
-  // 7. Reset Server Database to Baseline Seed
+  // 7. Real-Time Hardware Telemetry Endpoints (Junction 1 Pi 4 & Junction 2 LoRa RX ESP32)
+  app.post('/api/hardware/j1', (req, res) => {
+    const body = (req.body || {}) as Partial<{
+      sig: string;
+      amb: number | boolean;
+      visual: boolean;
+      siren_detected: boolean;
+      siren_hz: number;
+      lora_tx: boolean;
+      countdown: number;
+    }>;
+
+    const validJ1Signals: HardwareJ1Signal[] = ['RED', 'YELLOW', 'GREEN'];
+    const nextSig: HardwareJ1Signal =
+      typeof body.sig === 'string' && validJ1Signals.includes(body.sig as HardwareJ1Signal)
+        ? (body.sig as HardwareJ1Signal)
+        : hardwareJ1.sig;
+
+    const prevAmb = hardwareJ1.amb;
+    const nextAmb: 0 | 1 =
+      body.amb === 1 || body.amb === true
+        ? 1
+        : body.amb === 0 || body.amb === false
+          ? 0
+          : hardwareJ1.amb;
+
+    const nextVisual = typeof body.visual === 'boolean' ? body.visual : hardwareJ1.visual;
+    const nextSirenDetected =
+      typeof body.siren_detected === 'boolean'
+        ? body.siren_detected
+        : hardwareJ1.siren_detected;
+    const nextSirenHz =
+      typeof body.siren_hz === 'number' && Number.isFinite(body.siren_hz)
+        ? Math.max(0, Math.round(body.siren_hz))
+        : hardwareJ1.siren_hz;
+    const nextLoraTx = typeof body.lora_tx === 'boolean' ? body.lora_tx : hardwareJ1.lora_tx;
+    const nextCountdown =
+      typeof body.countdown === 'number' && Number.isFinite(body.countdown)
+        ? Math.max(0, Math.round(body.countdown * 10) / 10)
+        : hardwareJ1.countdown;
+
+    hardwareJ1 = {
+      sig: nextSig,
+      amb: nextAmb,
+      visual: nextVisual,
+      siren_detected: nextSirenDetected,
+      siren_hz: nextSirenHz,
+      lora_tx: nextLoraTx,
+      countdown: nextCountdown,
+    };
+    lastSeenJ1 = Date.now();
+
+    if (prevAmb === 0 && nextAmb === 1) {
+      let triggerSource = 'Manual / Override Trigger';
+      if (nextVisual && nextSirenDetected) {
+        triggerSource = `Both (Visual YOLOv8 + Acoustic Siren ${nextSirenHz} Hz)`;
+      } else if (nextVisual) {
+        triggerSource = 'Visual YOLOv8';
+      } else if (nextSirenDetected) {
+        triggerSource = `Acoustic Siren (${nextSirenHz} Hz)`;
+      }
+
+      const eventEntry: HardwarePreemptionEvent = {
+        id: `HW-EVT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+        timestampIso: new Date().toISOString(),
+        triggerSource,
+        visual: nextVisual,
+        siren_detected: nextSirenDetected,
+        siren_hz: nextSirenHz,
+        sig: nextSig,
+        countdown: nextCountdown,
+      };
+      hardwareEventLog = [eventEntry, ...hardwareEventLog].slice(0, 20);
+    }
+
+    res.json({
+      ok: true,
+      j1: hardwareJ1,
+      j1Online: true,
+      eventLog: hardwareEventLog,
+    });
+  });
+
+  app.post('/api/hardware/j2', (req, res) => {
+    const body = (req.body || {}) as Partial<{
+      sig: string;
+      lora_rx: boolean;
+      rssi: number;
+    }>;
+
+    const validJ2Signals: HardwareJ2Signal[] = ['RED', 'GREEN'];
+    const nextSig: HardwareJ2Signal =
+      typeof body.sig === 'string' && validJ2Signals.includes(body.sig as HardwareJ2Signal)
+        ? (body.sig as HardwareJ2Signal)
+        : hardwareJ2.sig;
+
+    const nextLoraRx = typeof body.lora_rx === 'boolean' ? body.lora_rx : hardwareJ2.lora_rx;
+    const nextRssi =
+      typeof body.rssi === 'number' && Number.isFinite(body.rssi)
+        ? Math.round(body.rssi)
+        : hardwareJ2.rssi;
+
+    hardwareJ2 = {
+      sig: nextSig,
+      lora_rx: nextLoraRx,
+      rssi: nextRssi,
+    };
+    lastSeenJ2 = Date.now();
+
+    res.json({
+      ok: true,
+      j2: hardwareJ2,
+      j2Online: true,
+    });
+  });
+
+  app.get('/api/hardware/status', (_req, res) => {
+    const now = Date.now();
+    const j1Online = lastSeenJ1 > 0 && now - lastSeenJ1 <= 4000;
+    const j2Online = lastSeenJ2 > 0 && now - lastSeenJ2 <= 10000;
+
+    res.json({
+      j1: hardwareJ1,
+      j2: hardwareJ2,
+      j1Online,
+      j2Online,
+      lastSeenJ1,
+      lastSeenJ2,
+      eventLog: hardwareEventLog,
+    });
+  });
+
+  // 8. Reset Server Database to Baseline Seed
   app.post('/api/reset', (_req, res) => {
     dbState = createSeedDatabase();
     saveDatabase(dbState);

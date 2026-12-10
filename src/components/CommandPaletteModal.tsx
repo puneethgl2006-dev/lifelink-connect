@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Boxes,
-  Command,
   GitMerge,
-  Navigation,
   Radio,
   Search,
   Thermometer,
@@ -13,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { DonorOrgan, Patient, RoutePath } from '../types/lifelink';
+import { SPRING_APPLE } from '../utils/motionConfig';
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -68,11 +68,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Global Clinical Command Palette"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/75 backdrop-blur-sm pt-20 p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-md pt-20 p-4"
     >
-      <div className="clinical-card w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: -8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={SPRING_APPLE}
+        className="command-surface w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl"
+      >
         {/* Search Input Header */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-zinc-200/80 dark:border-white/[0.08]">
           <Search className="w-5 h-5 text-emerald-500 shrink-0" />
           <input
             type="text"
@@ -80,13 +85,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search patients (Rajesh, P-2026-00001), donor organs (#309 Heart), or run V2I commands..."
-            className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Command Palette"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -262,7 +267,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

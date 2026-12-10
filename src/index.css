@@ -3,29 +3,37 @@
 
 @layer base {
   :root {
-    --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Cupertino Surgical Alabaster & Ebisawa Swiss Grid (60-30-10 Light Default) */
     --bg-canvas: #fafafa;
     --bg-surface: #ffffff;
     --bg-subtle: #f4f4f5;
-    --border-grid: #e4e4e7;
+    --border-hairline: rgba(9, 9, 11, 0.08);
     --text-primary: #09090b;
     --text-secondary: #52525b;
     --text-muted: #71717a;
+    --surface-shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 4px 16px -4px rgba(9, 9, 11, 0.05);
   }
 
   .dark {
-    /* Deep Anodized Titanium Dark Mode */
-    --bg-canvas: #090a0f;
-    --bg-surface: #11131a;
-    --bg-subtle: #181b24;
-    --border-grid: #232734;
-    --text-primary: #f4f4f5;
+    --bg-canvas: #09090b;
+    --bg-surface: #111114;
+    --bg-subtle: #18181b;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --text-primary: #fafafa;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
+    --surface-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -33,7 +41,9 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     overflow-x: hidden;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.011em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-display {
@@ -52,22 +62,47 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Ebisawa Architectural Swiss Grid Utilities */
-.swiss-grid-box {
+.command-surface {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-grid);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--surface-shadow);
 }
 
-.swiss-hairline-t {
-  border-top: 1px solid var(--border-grid);
+.clinical-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--surface-shadow);
 }
 
-.swiss-hairline-b {
-  border-bottom: 1px solid var(--border-grid);
+.clinical-input {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
 }
 
-.swiss-hairline-r {
-  border-right: 1px solid var(--border-grid);
+.clinical-input:focus {
+  outline: none;
+  border-color: rgba(16, 185, 129, 0.6);
+}
+
+/* Subtle dot-grid backdrop */
+.command-backdrop {
+  background-image: radial-gradient(rgba(113, 113, 122, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .command-backdrop {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Capacitor / Mobile Safe Area Utilities */
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Custom Leaflet Cartography Styling */
@@ -77,33 +112,31 @@
 }
 
 .dark .leaflet-container {
-  background: #0b0e14 !important;
+  background: #09090b !important;
 }
 
-/* Light mode map: crisp high-contrast architectural monochrome with subtle road tint */
 html:not(.dark) .leaflet-tile-pane {
   filter: saturate(0.25) contrast(1.06) brightness(1.02);
 }
 
-/* Dark mode map: calibrated nocturnal telemetry slate */
 html.dark .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(190deg) brightness(88%) contrast(95%) saturate(65%);
+  filter: invert(100%) hue-rotate(190deg) brightness(86%) contrast(96%) saturate(65%);
 }
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: rgba(255, 255, 255, 0.96) !important;
   color: #09090b !important;
-  border: 1px solid #e4e4e7 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.12) !important;
+  border: 1px solid rgba(9, 9, 11, 0.1) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.14) !important;
 }
 
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip {
-  background: rgba(17, 19, 26, 0.96) !important;
-  color: #f4f4f5 !important;
-  border: 1px solid #27272a !important;
+  background: rgba(17, 17, 20, 0.96) !important;
+  color: #fafafa !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .leaflet-control-attribution {
@@ -114,7 +147,7 @@ html.dark .leaflet-tile-pane {
 }
 
 .dark .leaflet-control-attribution {
-  background: rgba(9, 10, 15, 0.85) !important;
+  background: rgba(9, 9, 11, 0.85) !important;
   color: #a1a1aa !important;
 }
 
@@ -127,9 +160,9 @@ html.dark .leaflet-tile-pane {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.25);
+  background: rgba(113, 113, 122, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 113, 122, 0.45);
+  background: rgba(113, 113, 122, 0.5);
 }

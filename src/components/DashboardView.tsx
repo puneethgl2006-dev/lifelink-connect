@@ -1,8 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
-  ArrowUpDown,
-  Search,
+  AlertTriangle,
   ArrowRight,
+  ArrowUpDown,
+  Radio,
+  Search,
 } from 'lucide-react';
 import {
   ActiveCase,
@@ -13,6 +16,7 @@ import {
   TrafficJunction,
 } from '../types/lifelink';
 import { evaluateOrganViability } from '../utils/clinicalMath';
+import { SPRING_APPLE, STAGGER_CONTAINER, STAGGER_ITEM } from '../utils/motionConfig';
 import { LeafletCorridorMap } from './LeafletCorridorMap';
 
 interface DashboardViewProps {
@@ -28,9 +32,6 @@ interface DashboardViewProps {
   onForceExpireOrgan: () => void;
   onInspectCase: (patientId: string) => void;
 }
-
-const TRANSPORTER_HERO_IMG = '/src/assets/images/hero_smart_organ_transporter_1794403695898.jpg';
-const CORRIDOR_HERO_IMG = '/src/assets/images/corridor_v2i_ambulance_1794403697553.jpg';
 
 function formatEtaClock(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -74,12 +75,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         );
       })
       .sort((a, b) => {
-        if (sortBy === 'priority') {
-          return priorityRank[a.priority] - priorityRank[b.priority];
-        }
-        if (sortBy === 'eta') {
-          return a.etaMinutes - b.etaMinutes;
-        }
+        if (sortBy === 'priority') return priorityRank[a.priority] - priorityRank[b.priority];
+        if (sortBy === 'eta') return a.etaMinutes - b.etaMinutes;
         return b.matchScore - a.matchScore;
       });
   }, [activeCases, statusFilter, priorityFilter, searchQuery, sortBy]);
@@ -95,52 +92,62 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      {/* 1. TOP PRIORITY ALERT BANNER (Prompt Requirement) */}
-      <section
+    <div className="space-y-6">
+      {/* 1. CRITICAL P1 DISPATCH BANNER */}
+      <motion.section
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SPRING_APPLE}
         aria-label="Critical Priority Alert Banner"
         data-testid="priority-alert-banner"
-        className="bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/70 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        className="rounded-2xl border border-rose-500/35 bg-rose-500/8 dark:bg-rose-950/25 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
       >
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-400">
-            <span>✖ UNOS Status 1 Critical</span>
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-semibold text-rose-600 dark:text-rose-400">
+            <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              UNOS Status 1 Critical
+            </span>
             <span aria-hidden="true">·</span>
-            <span>Immediate Surgical Allocation</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">98% Crossmatch Verified</span>
+            <span className="tabular-nums">98% Crossmatch Verified</span>
           </div>
-          <h1 className="font-display text-lg sm:text-xl font-bold text-neutral-950 dark:text-white tracking-tight">
-            Action Required: Heart Match Found • Patient #8821 / P-2026-00001 (Priority 1)
+          <h1 className="font-display text-lg sm:text-xl font-bold text-zinc-950 dark:text-white tracking-tight">
+            Heart Match Found · Patient #8821 / P-2026-00001 (Priority 1)
           </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Donor #309 Heart (O+, Custodiol, 4.1 °C) at Apollo Bannerghatta → Rajesh Kumar at Sri Jayadeva Institute (2.87 km corridor)
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+            Donor #309 Heart (O+, Custodiol, 4.1 °C) · Apollo Bannerghatta → Sri Jayadeva Institute
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <button
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_APPLE}
             type="button"
             data-testid="review-case-btn"
             onClick={() => onInspectCase('P-2026-00001')}
-            className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-xs whitespace-nowrap cursor-pointer"
           >
             Review Case
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_APPLE}
             type="button"
             onClick={() => onNavigate('/logistics')}
-            className="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-300 dark:border-white/[0.12] bg-white dark:bg-[#111114] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             Open Green Corridor
-          </button>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </motion.button>
         </div>
-      </section>
+      </motion.section>
 
-      {/* 2. EBISAWA SWISS-GRID 4-KPI INSTRUMENTATION STRIP + HARDWARE TELEMETRY SHOWCASE */}
-      <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
-        {/* Top Row: 4 Interactive KPI Cells with Exposed 1px Hairline Dividers */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800">
+      {/* 2. 4-KPI INSTRUMENTATION STRIP */}
+      <section className="command-surface rounded-2xl overflow-hidden">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-zinc-200/80 dark:divide-white/[0.08]">
           <button
             type="button"
             data-testid="kpi-active-cases"
@@ -148,21 +155,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               setStatusFilter('All');
               setPriorityFilter('All');
             }}
-            className="p-6 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors cursor-pointer"
+            className="p-5 sm:p-6 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
           >
-            <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              01. Active Cases
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Active Cases
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-4xl font-mono font-semibold tabular-nums text-neutral-950 dark:text-white">
+            <div className="mt-2.5 flex items-baseline gap-2.5">
+              <span className="text-3xl sm:text-4xl font-mono font-bold tabular-nums text-zinc-950 dark:text-white">
                 {activeCases.length}
               </span>
-              <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
                 ● Nominal
               </span>
             </div>
-            <div className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-              Bengaluru South Zone · Show all cases
+            <div className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              Bengaluru South Queue
             </div>
           </button>
 
@@ -173,21 +180,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               setStatusFilter('In Transit');
               setPriorityFilter('All');
             }}
-            className="p-6 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors cursor-pointer"
+            className="p-5 sm:p-6 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
           >
-            <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              02. Organs in Transit
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Organs in Transit
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-4xl font-mono font-semibold tabular-nums text-neutral-950 dark:text-white">
+            <div className="mt-2.5 flex items-baseline gap-2.5">
+              <span className="text-3xl sm:text-4xl font-mono font-bold tabular-nums text-zinc-950 dark:text-white">
                 {organsInTransitCount}
               </span>
-              <span className="text-xs font-mono text-sky-700 dark:text-sky-400">
+              <span className="text-xs font-mono text-sky-600 dark:text-sky-400">
                 Unit 4 Active
               </span>
             </div>
-            <div className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-              ESP32 Bio-Vault · 4.2 °C Core Temp
+            <div className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              Bio-Vault · 4.2 °C Core
             </div>
           </button>
 
@@ -198,21 +205,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               setPriorityFilter('P1');
               setStatusFilter('All');
             }}
-            className="p-6 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors cursor-pointer"
+            className="p-5 sm:p-6 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
           >
-            <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              03. Critical Matches
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Critical P1 Matches
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-4xl font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+            <div className="mt-2.5 flex items-baseline gap-2.5">
+              <span className="text-3xl sm:text-4xl font-mono font-bold tabular-nums text-rose-500">
                 {criticalMatchesCount}
               </span>
-              <span className="text-xs font-mono text-rose-600 dark:text-rose-400">
-                ✖ Priority 1
+              <span className="text-xs font-mono text-rose-500">
+                Priority 1
               </span>
             </div>
-            <div className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-              UNOS Status 1 · 98% Crossmatch Lock
+            <div className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              UNOS Status 1 Lock
             </div>
           </button>
 
@@ -220,103 +227,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             type="button"
             data-testid="kpi-successful-transplants"
             onClick={() => onNavigate('/matching')}
-            className="p-6 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/50 transition-colors cursor-pointer"
+            className="p-5 sm:p-6 text-left hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
           >
-            <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              04. Successful Transplants
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Transplants Completed
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-4xl font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+            <div className="mt-2.5 flex items-baseline gap-2.5">
+              <span className="text-3xl sm:text-4xl font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {successfulTransplantsCount}
               </span>
-              <span className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
-                96.4% 1-Yr Graft
-              </span>
+              <span className="text-xs font-mono text-zinc-500">96.4% Graft</span>
             </div>
-            <div className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-              Verified Outcomes · Open Crossmatch
+            <div className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              Verified Outcomes
             </div>
           </button>
         </div>
-
-        {/* Bottom Architectural Visual Strip: Hardware & Corridor Telemetry Proof */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800 border-t border-neutral-200 dark:border-neutral-800">
-          <div className="relative h-48 overflow-hidden bg-neutral-900 group">
-            <img
-              src={TRANSPORTER_HERO_IMG}
-              alt="ESP32 Cryo-Preservation Organ Bio-Vault Hardware"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-300"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-5 flex flex-col justify-end text-white">
-              <div className="flex items-center gap-2 text-xs font-mono text-neutral-300">
-                <span>BIO-VAULT-ESP32-04</span>
-                <span aria-hidden="true">·</span>
-                <span>Custodiol HTK Perfusion</span>
-                <span aria-hidden="true">·</span>
-                <span className="text-emerald-400">● 4.2 °C / 96% RH</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-4">
-                <h2 className="font-display text-base font-semibold">
-                  Smart Organ Perfusion & Cold-Chain Telemetry Module
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/inventory')}
-                  className="text-xs font-medium text-white hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Inspect Vaults <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative h-48 overflow-hidden bg-neutral-900 group">
-            <img
-              src={CORRIDOR_HERO_IMG}
-              alt="ASIP_143 V2I Green Corridor Emergency Ambulance"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-300"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-5 flex flex-col justify-end text-white">
-              <div className="flex items-center gap-2 text-xs font-mono text-neutral-300">
-                <span>UNIT 4 (KA-05-MG-9143)</span>
-                <span aria-hidden="true">·</span>
-                <span>4 BTP Signal Junctions</span>
-                <span aria-hidden="true">·</span>
-                <span className={v2iActive ? 'text-emerald-400' : 'text-amber-300'}>
-                  {v2iActive ? '● V2I Preemption Active (-35% ETA)' : '▲ V2I Preemption Standby'}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-4">
-                <h2 className="font-display text-base font-semibold">
-                  Automated Vehicular Access Control (VAC) Green Wave
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/logistics')}
-                  className="text-xs font-medium text-white hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Mission Console <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
-      {/* 3. ASYMMETRIC SPLIT WORKSPACE: ACTIVE CASES QUEUE (7 COLS) + LIVE LEAFLET CORRIDOR (5 COLS) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Active Cases Table */}
-        <section className="lg:col-span-7 bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
-          <div className="p-6 border-b border-neutral-200 dark:border-neutral-800 space-y-4">
+      {/* 3. ASYMMETRIC SPLIT WORKSPACE: QUEUE + LIVE CORRIDOR MINI-MAP */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 command-surface rounded-2xl overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-zinc-200/80 dark:border-white/[0.08] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-neutral-950 dark:text-white">
-                  01. Active Organ Transport & Allocation Queue
+                <h2 className="font-display text-base sm:text-lg font-bold text-zinc-950 dark:text-white">
+                  Active Organ Transport Queue
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  Select any recipient row to inspect 12-locus HLA alleles and cold-chain dossier
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Click any row to inspect 12-locus HLA typing and dispatch details
                 </p>
               </div>
 
@@ -324,22 +263,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 type="button"
                 data-testid="sort-cases-btn"
                 onClick={cycleSortMode}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200/90 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <ArrowUpDown className="w-3.5 h-3.5 text-neutral-500" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-zinc-500" />
                 <span>
-                  Sort: {sortBy === 'priority' ? 'Priority (P1→P3)' : sortBy === 'eta' ? 'Shortest ETA' : 'Match Score'}
+                  {sortBy === 'priority' ? 'Priority' : sortBy === 'eta' ? 'ETA' : 'Match Score'}
                 </span>
               </button>
             </div>
 
-            {/* Apple-Style Segmented Filter Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   role="group"
                   aria-label="Filter by Status"
-                  className="flex items-center gap-0.5 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg"
+                  className="flex items-center gap-0.5 p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-white/[0.06] rounded-lg"
                 >
                   {(['All', 'In Transit', 'Matching', 'Prep'] as const).map((status) => (
                     <button
@@ -347,13 +285,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       type="button"
                       data-testid={`status-filter-${status}`}
                       onClick={() => setStatusFilter(status)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`relative px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                         statusFilter === status
-                          ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
+                          ? 'text-zinc-950 dark:text-white font-semibold'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
-                      {status}
+                      {statusFilter === status && (
+                        <motion.span
+                          layoutId="dash-status-pill"
+                          transition={SPRING_APPLE}
+                          className="absolute inset-0 rounded-md bg-white dark:bg-zinc-800 shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">{status}</span>
                     </button>
                   ))}
                 </div>
@@ -361,7 +306,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   role="group"
                   aria-label="Filter by Priority"
-                  className="flex items-center gap-0.5 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg"
+                  className="flex items-center gap-0.5 p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-white/[0.06] rounded-lg"
                 >
                   {(['All', 'P1', 'P2', 'P3'] as const).map((prio) => (
                     <button
@@ -369,26 +314,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       type="button"
                       data-testid={`priority-filter-${prio}`}
                       onClick={() => setPriorityFilter(prio)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`relative px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                         priorityFilter === prio
-                          ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
+                          ? 'text-zinc-950 dark:text-white font-semibold'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                       }`}
                     >
-                      {prio}
+                      {priorityFilter === prio && (
+                        <motion.span
+                          layoutId="dash-prio-pill"
+                          transition={SPRING_APPLE}
+                          className="absolute inset-0 rounded-md bg-white dark:bg-zinc-800 shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">{prio}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="relative flex-1 min-w-[160px] max-w-[220px]">
-                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter recipients..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400"
+                  placeholder="Filter queue..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.08] text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500/60"
                 />
               </div>
             </div>
@@ -397,19 +349,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-500 dark:text-neutral-400 bg-neutral-50/60 dark:bg-neutral-900/40">
-                  <th className="py-3 px-6">Case & Recipient</th>
-                  <th className="py-3 px-4">Graft · ABO</th>
-                  <th className="py-3 px-4">Corridor Route</th>
-                  <th className="py-3 px-4">Priority & State</th>
-                  <th className="py-3 px-6 text-right">Match · ETA</th>
+                <tr className="border-b border-zinc-200/80 dark:border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 bg-zinc-50/60 dark:bg-zinc-900/35">
+                  <th className="py-3 px-5">Case & Recipient</th>
+                  <th className="py-3 px-4">Graft</th>
+                  <th className="py-3 px-4">Corridor</th>
+                  <th className="py-3 px-4">State</th>
+                  <th className="py-3 px-5 text-right">Match · ETA</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 text-xs">
+              <motion.tbody
+                variants={STAGGER_CONTAINER}
+                initial="hidden"
+                animate="show"
+                className="divide-y divide-zinc-200/80 dark:divide-white/[0.06] text-xs"
+              >
                 {filteredAndSortedCases.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-10 px-6 text-center text-neutral-500">
-                      No active transport cases match the current filter criteria.{' '}
+                    <td colSpan={5} className="py-10 px-6 text-center text-zinc-500">
+                      No active cases match these filters.{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -417,97 +374,95 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           setPriorityFilter('All');
                           setSearchQuery('');
                         }}
-                        className="text-neutral-900 dark:text-white font-semibold underline ml-1 cursor-pointer"
+                        className="text-zinc-950 dark:text-white font-semibold underline ml-1 cursor-pointer"
                       >
-                        Reset Filters
+                        Reset
                       </button>
                     </td>
                   </tr>
                 ) : (
                   filteredAndSortedCases.map((c) => (
-                    <tr
+                    <motion.tr
                       key={c.id}
+                      variants={STAGGER_ITEM}
                       data-testid={`inspect-case-${c.patientId}`}
                       onClick={() => onInspectCase(c.patientId)}
-                      className="hover:bg-neutral-50 dark:hover:bg-neutral-900/60 transition-colors cursor-pointer group"
+                      className="hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer group"
                     >
-                      <td className="py-3.5 px-6">
-                        <div className="font-semibold text-neutral-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <div className="font-semibold text-zinc-950 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                           {c.caseNumber} · {c.patientName}
                         </div>
-                        <div className="font-mono text-[11px] text-neutral-500 mt-0.5">
+                        <div className="font-mono text-[11px] text-zinc-500 mt-0.5">
                           {c.patientId}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-neutral-900 dark:text-neutral-200">
+                        <div className="font-medium text-zinc-900 dark:text-zinc-200">
                           {c.organCode}
                         </div>
-                        <div className="font-mono text-[11px] text-neutral-500 mt-0.5">
+                        <div className="font-mono text-[11px] text-zinc-500 mt-0.5">
                           ABO {c.bloodType}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="text-neutral-800 dark:text-neutral-200 truncate max-w-[185px]">
+                        <div className="text-zinc-800 dark:text-zinc-200 truncate max-w-[170px]">
                           {c.sourceHospital}
                         </div>
-                        <div className="text-[11px] text-neutral-500 truncate max-w-[185px]">
+                        <div className="text-[11px] text-zinc-500 truncate max-w-[170px]">
                           → {c.destinationHospital}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        {/* Clean Unboxed Metadata with Semantic Glyphs (frontend-design §1.A) */}
                         <div className="flex items-center gap-1.5 font-mono">
                           <span
                             className={`font-semibold ${
                               c.priority === 'P1'
-                                ? 'text-rose-600 dark:text-rose-400'
+                                ? 'text-rose-500'
                                 : c.priority === 'P2'
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-sky-600 dark:text-sky-400'
+                                  ? 'text-amber-500'
+                                  : 'text-sky-500'
                             }`}
                           >
-                            {c.priority === 'P1' ? '✖ P1' : c.priority === 'P2' ? '▲ P2' : '● P3'}
+                            {c.priority}
                           </span>
-                          <span className="text-neutral-300 dark:text-neutral-700" aria-hidden="true">·</span>
-                          <span className="text-neutral-700 dark:text-neutral-300">
-                            {c.status}
-                          </span>
+                          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
+                          <span className="text-zinc-600 dark:text-zinc-300">{c.status}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-6 text-right font-mono tabular-nums">
-                        <div className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                      <td className="py-3.5 px-5 text-right font-mono tabular-nums">
+                        <div className="text-emerald-600 dark:text-emerald-400 font-semibold">
                           {c.matchScore}%
                         </div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
+                        <div className="text-[11px] text-zinc-500 mt-0.5">
                           {c.etaMinutes} min
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))
                 )}
-              </tbody>
+              </motion.tbody>
             </table>
           </div>
         </section>
 
         {/* Live Unit 4 Corridor Mini-Map */}
-        <section className="lg:col-span-5 bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 space-y-5">
-          <div className="flex items-start justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-4">
+        <section className="lg:col-span-5 command-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.08] pb-4">
             <div>
-              <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                02. Live Corridor Telemetry · Unit 4
+              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Unit 4 Telemetry
               </div>
-              <h2 className="font-display text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
-                Bannerghatta → Jayanagar → Jayadeva
+              <h2 className="font-display text-base sm:text-lg font-bold text-zinc-950 dark:text-white mt-0.5">
+                Apollo → Sri Jayadeva Corridor
               </h2>
             </div>
 
             <div className="text-right shrink-0">
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">Live ETA</div>
+              <div className="text-[11px] font-mono text-zinc-500">Live ETA</div>
               <div
                 data-testid="mini-map-eta"
-                className="text-2xl font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400"
+                className="text-2xl font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
               >
                 {formatEtaClock(liveEtaSeconds)}
               </div>
@@ -522,69 +477,65 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             heightClass="h-60"
           />
 
-          {/* Unboxed Swiss-Grid Telemetry Readout */}
-          <div className="grid grid-cols-3 divide-x divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800 py-3 text-xs">
+          <div className="grid grid-cols-3 divide-x divide-zinc-200/80 dark:divide-white/[0.08] border-y border-zinc-200/80 dark:border-white/[0.08] py-3 text-xs">
             <div className="pr-3">
-              <div className="text-neutral-500 dark:text-neutral-400">Payload</div>
-              <div className="font-mono font-semibold text-neutral-900 dark:text-white mt-0.5">
+              <div className="text-zinc-500">Payload</div>
+              <div className="font-mono font-semibold text-zinc-950 dark:text-white mt-0.5">
                 #309 Heart · O+
               </div>
             </div>
             <div className="px-3">
-              <div className="text-neutral-500 dark:text-neutral-400">V2I Corridor</div>
+              <div className="text-zinc-500">V2I Link</div>
               <div
                 className={`font-mono font-semibold mt-0.5 ${
-                  v2iActive
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
+                  v2iActive ? 'text-emerald-500' : 'text-amber-500'
                 }`}
               >
                 {v2iActive ? '● Preempted' : '▲ Standby'}
               </div>
             </div>
             <div className="pl-3">
-              <div className="text-neutral-500 dark:text-neutral-400">Bio-Vault</div>
-              <div className="font-mono font-semibold text-neutral-900 dark:text-white mt-0.5">
-                4.2 °C · 96% RH
+              <div className="text-zinc-500">Cryo-Box</div>
+              <div className="font-mono font-semibold tabular-nums text-zinc-950 dark:text-white mt-0.5">
+                4.2 °C · 96%
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               data-testid="dashboard-toggle-v2i-btn"
               onClick={onToggleV2I}
-              className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 ${
                 v2iActive
-                  ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white border border-neutral-300 dark:border-neutral-700'
-                  : 'bg-neutral-950 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200'
+                  ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200'
               }`}
             >
-              {v2iActive
-                ? 'V2I Green Wave Active (-35% ETA)'
-                : 'Activate V2I Green Corridor (-35% ETA)'}
+              <Radio className="w-3.5 h-3.5" />
+              {v2iActive ? 'V2I Active (-35% ETA)' : 'Activate V2I Preemption'}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/logistics')}
-              className="px-3.5 py-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors whitespace-nowrap cursor-pointer"
             >
-              Full Map →
+              Corridor →
             </button>
           </div>
         </section>
       </div>
 
-      {/* 4. COLD ISCHEMIA VIABILITY COUNTDOWN MATRIX & AUTOMATIC DONATION BOX FALLBACK */}
-      <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
-        <div className="p-6 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* 4. COLD ISCHEMIA VIABILITY TRACKER */}
+      <section className="command-surface rounded-2xl overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-zinc-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-neutral-950 dark:text-white">
-              03. Real-Time Cold Ischemia Viability Tracker & BMCRI Donation Box Fallback
+            <h2 className="font-display text-base sm:text-lg font-bold text-zinc-950 dark:text-white">
+              Cold Ischemia Viability &amp; BMCRI Donation Box Fallback
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Unmatched grafts reaching 00:00:00 viability automatically route to the Donation Box at Victoria Hospital / BMCRI (12.9636, 77.5742)
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Unmatched grafts reaching 00:00:00 automatically route to Victoria Hospital / BMCRI
             </p>
           </div>
 
@@ -592,14 +543,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             type="button"
             data-testid="simulate-expiry-btn"
             onClick={onForceExpireOrgan}
-            className="px-3.5 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 text-amber-800 dark:text-amber-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Simulate Viability Expiry → Donation Box
+            Test Expiry Fallback
           </button>
         </div>
 
-        {/* 5-Column Exposed Hairline Swiss Grid for Donor Organs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-neutral-200 dark:divide-neutral-800">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-zinc-200/80 dark:divide-white/[0.08]">
           {organs.map((organ) => {
             const v = evaluateOrganViability(
               organ.elapsedSeconds,
@@ -612,57 +562,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div key={organ.id} className="p-5 flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-neutral-950 dark:text-white">
+                    <span className="font-semibold text-zinc-950 dark:text-white">
                       {organ.code}
                     </span>
-                    <span className="font-mono text-neutral-500">ABO {organ.bloodType}</span>
+                    <span className="font-mono text-zinc-500">ABO {organ.bloodType}</span>
                   </div>
-                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-                    {organ.harvestHospital} · {organ.preservationSolution} ({organ.tempCelsius} °C)
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                    {organ.harvestHospital} · {organ.tempCelsius} °C
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-baseline justify-between">
-                    <span className="text-[11px] text-neutral-500">Remaining</span>
+                    <span className="text-[11px] text-zinc-500">Viability</span>
                     <span
-                      className={`font-mono text-lg font-semibold tabular-nums ${
+                      className={`font-mono text-base font-bold tabular-nums ${
                         isDonationBox || v.isExpired
-                          ? 'text-rose-600 dark:text-rose-400'
+                          ? 'text-rose-500'
                           : v.percentRemaining < 25
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-neutral-950 dark:text-white'
+                            ? 'text-amber-500'
+                            : 'text-zinc-950 dark:text-white'
                       }`}
                     >
                       {v.formattedCountdown}
                     </span>
                   </div>
 
-                  <div className="w-full h-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden mt-2">
+                  <div className="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden mt-2">
                     <div
                       className={`h-full transition-all duration-500 ${
                         isDonationBox || v.isExpired
                           ? 'bg-rose-500'
                           : v.percentRemaining < 25
                             ? 'bg-amber-500'
-                            : 'bg-emerald-600 dark:bg-emerald-500'
+                            : 'bg-emerald-500'
                       }`}
                       style={{ width: `${isDonationBox ? 100 : v.percentRemaining}%` }}
                     />
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-neutral-500 font-mono">
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
                     <span>Max {organ.maxViabilityHours}h</span>
                     <span
                       className={
                         isDonationBox
-                          ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                          ? 'text-rose-500 font-semibold'
                           : organ.status === 'In Transit'
-                            ? 'text-sky-600 dark:text-sky-400 font-semibold'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-sky-500 font-semibold'
+                            : 'text-emerald-600 dark:text-emerald-400'
                       }
                     >
-                      {isDonationBox ? '✖ BMCRI Box' : `● ${organ.status}`}
+                      {isDonationBox ? 'BMCRI Box' : organ.status}
                     </span>
                   </div>
                 </div>
@@ -671,24 +621,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           })}
         </div>
 
-        {/* Donation Box Status Footer */}
         <div
           data-testid="donation-box-panel"
-          className="px-6 py-4 bg-neutral-50 dark:bg-neutral-900/50 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          className="px-5 py-3.5 bg-zinc-50/70 dark:bg-zinc-900/40 border-t border-zinc-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs"
         >
-          <div className="space-y-0.5">
-            <div className="font-semibold text-neutral-900 dark:text-white">
-              Automated Fallback Protocol · Donation Box (Victoria Hospital / BMCRI)
-            </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
-              {donatedBmcriOrgans.length === 0
-                ? 'Standby: Any unmatched organ reaching 00:00:00 cold ischemia is automatically transferred to Victoria Hospital / BMCRI so zero biological grafts are wasted.'
-                : `${donatedBmcriOrgans[0].code} (${donatedBmcriOrgans[0].bloodType}) automatically routed to Victoria Hospital / BMCRI Tissue & Valve Donation Box.`}
-            </div>
-          </div>
-          <div className="font-mono tabular-nums font-semibold text-neutral-900 dark:text-white shrink-0">
-            BMCRI Dock: {donatedBmcriOrgans.length} Routed Graft(s)
-          </div>
+          <span className="text-zinc-600 dark:text-zinc-400">
+            {donatedBmcriOrgans.length === 0
+              ? 'BMCRI Fallback Standby: Zero biological graft waste protocol active.'
+              : `${donatedBmcriOrgans[0].code} (${donatedBmcriOrgans[0].bloodType}) routed to Victoria Hospital / BMCRI Donation Box.`}
+          </span>
+          <span className="font-mono tabular-nums font-semibold text-zinc-950 dark:text-white">
+            BMCRI Dock: {donatedBmcriOrgans.length} Graft(s)
+          </span>
         </div>
       </section>
     </div>

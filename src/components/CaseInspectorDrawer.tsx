@@ -114,9 +114,9 @@ export const CaseInspectorDrawer: React.FC<CaseInspectorDrawerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Surgical Case Crossmatch Inspector"
-      className="fixed inset-0 z-50 flex justify-end bg-neutral-950/70 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
     >
-      <div className="w-full max-w-2xl bg-white dark:bg-[#0d131f] border-l border-neutral-200 dark:border-neutral-800 h-full overflow-y-auto p-6 flex flex-col justify-between shadow-2xl">
+      <div className="w-full max-w-2xl bg-white dark:bg-[#111114] border-l border-zinc-200/80 dark:border-white/[0.08] h-full overflow-y-auto p-6 flex flex-col justify-between shadow-2xl">
         <div className="space-y-6">
           {/* Header */}
           <div className="flex items-start justify-between border-b border-neutral-200 dark:border-neutral-800 pb-4">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { motion } from 'framer-motion';
 import {
   Search,
   ChevronRight,
@@ -18,6 +19,7 @@ import {
 } from '../types/lifelink';
 import { BENGALURU_HOSPITALS, ORGAN_SPECIFICATIONS } from '../data/seedData';
 import { calculateBmi, downloadCsvReport } from '../utils/clinicalMath';
+import { SPRING_APPLE, STAGGER_CONTAINER, STAGGER_ITEM } from '../utils/motionConfig';
 
 interface PatientsViewProps {
   patients: Patient[];
@@ -250,29 +252,30 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
             </div>
 
             {/* Apple Segmented View Switcher */}
-            <div className="flex items-center gap-0.5 p-1 bg-neutral-200/75 dark:bg-neutral-900 rounded-lg">
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  viewMode === 'table'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                Table
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                  viewMode === 'cards'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                Dossier Grid
-              </button>
+            <div className="flex items-center gap-0.5 p-1 bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+              {(['table', 'cards'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  className={`relative px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    viewMode === mode
+                      ? 'text-zinc-950 dark:text-white font-semibold'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {viewMode === mode && (
+                    <motion.span
+                      layoutId="patients-view-mode-pill"
+                      transition={SPRING_APPLE}
+                      className="absolute inset-0 rounded-md bg-white dark:bg-zinc-800 shadow-xs border border-zinc-200/70 dark:border-zinc-700/70"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {mode === 'table' ? 'Table' : 'Dossier Grid'}
+                  </span>
+                </button>
+              ))}
             </div>
 
             <button
@@ -332,11 +335,11 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
         </div>
 
         {viewMode === 'table' ? (
-          <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+          <section className="command-surface rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse" data-testid="patient-registry-table">
                 <thead>
-                  <tr className="border-b border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-500 dark:text-neutral-400 bg-neutral-50/70 dark:bg-neutral-900/40">
+                  <tr className="border-b border-zinc-200/80 dark:border-zinc-800/80 text-xs font-medium text-zinc-500 dark:text-zinc-400 bg-zinc-50/70 dark:bg-zinc-900/40">
                     <th className="py-3.5 px-6">Patient ID</th>
                     <th className="py-3.5 px-4">Recipient & Clinical Summary</th>
                     <th className="py-3.5 px-4">Age · Sex</th>
@@ -347,12 +350,18 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                     <th className="py-3.5 px-6 text-right">Registered</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 text-xs">
+                <motion.tbody
+                  variants={STAGGER_CONTAINER}
+                  initial="hidden"
+                  animate="show"
+                  className="divide-y divide-zinc-200/80 dark:divide-zinc-800/80 text-xs"
+                >
                   {filteredPatients.map((p) => (
-                    <tr
+                    <motion.tr
                       key={p.id}
+                      variants={STAGGER_ITEM}
                       onClick={() => onInspectPatient(p.id)}
-                      className="hover:bg-neutral-50 dark:hover:bg-neutral-900/60 transition-colors cursor-pointer group"
+                      className="hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors cursor-pointer group"
                     >
                       <td className="py-4 px-6 font-mono font-semibold text-neutral-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
                         {p.id}
@@ -406,19 +415,27 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                       <td className="py-4 px-6 text-right font-mono tabular-nums text-neutral-500">
                         {p.registeredAt}
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))}
-                </tbody>
+                </motion.tbody>
               </table>
             </div>
           </section>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <motion.div
+            variants={STAGGER_CONTAINER}
+            initial="hidden"
+            animate="show"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
             {filteredPatients.map((p) => (
-              <div
+              <motion.div
                 key={p.id}
+                variants={STAGGER_ITEM}
+                whileHover={{ y: -2 }}
+                transition={SPRING_APPLE}
                 onClick={() => onInspectPatient(p.id)}
-                className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors cursor-pointer flex flex-col justify-between space-y-4"
+                className="command-surface rounded-xl p-6 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer flex flex-col justify-between space-y-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs font-mono text-neutral-500">
@@ -451,9 +468,9 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                     Inspect HLA →
                   </span>
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
     );

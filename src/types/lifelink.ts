@@ -229,3 +229,44 @@ export interface SecureMessage {
   timestampIso: string;
   verified: boolean;
 }
+
+export type HardwareJ1Signal = 'RED' | 'YELLOW' | 'GREEN';
+export type HardwareJ2Signal = 'RED' | 'GREEN';
+
+export interface HardwareJ1State {
+  sig: HardwareJ1Signal;
+  amb: 0 | 1;
+  visual: boolean;
+  siren_detected: boolean;
+  siren_hz: number;
+  lora_tx: boolean;
+  countdown: number;
+}
+
+export interface HardwareJ2State {
+  sig: HardwareJ2Signal;
+  lora_rx: boolean;
+  rssi: number;
+}
+
+export interface HardwarePreemptionEvent {
+  id: string;
+  timestamp: string;
+  timestampIso: string;
+  triggerSource: string;
+  visual: boolean;
+  siren_detected: boolean;
+  siren_hz: number;
+  sig: HardwareJ1Signal;
+  countdown: number;
+}
+
+export interface HardwareCorridorStatus {
+  j1: HardwareJ1State;
+  j2: HardwareJ2State;
+  j1Online: boolean;
+  j2Online: boolean;
+  lastSeenJ1: number;
+  lastSeenJ2: number;
+  eventLog: HardwarePreemptionEvent[];
+}

@@ -195,7 +195,7 @@ export const InventoryMatchingView: React.FC<InventoryMatchingViewProps> = ({
         </div>
 
         {/* Organ Specifications & Viability Limits Matrix (Swiss 4-Column Grid + Hardware Showcase) */}
-        <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+        <section className="command-surface rounded-xl overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800">
             <div className="lg:col-span-4 relative min-h-[200px] bg-neutral-900">
               <img
@@ -260,7 +260,7 @@ export const InventoryMatchingView: React.FC<InventoryMatchingViewProps> = ({
             return (
               <div
                 key={organ.id}
-                className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 flex flex-col justify-between space-y-5"
+                className="command-surface rounded-xl p-6 flex flex-col justify-between space-y-5"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs font-mono text-neutral-500">
@@ -329,7 +329,7 @@ export const InventoryMatchingView: React.FC<InventoryMatchingViewProps> = ({
             aria-label="Log Donor Organ Harvest"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto"
           >
-            <div className="w-full max-w-2xl bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 space-y-5 shadow-2xl">
+            <div className="w-full max-w-2xl bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-6 space-y-5 shadow-2xl">
               <div className="flex items-start justify-between border-b border-neutral-200 dark:border-neutral-800 pb-4">
                 <div>
                   <div className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -596,7 +596,7 @@ export const InventoryMatchingView: React.FC<InventoryMatchingViewProps> = ({
 
       {/* Selected Donor Graft Header Strip */}
       {selectedOrgan && (
-        <section className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <section className="command-surface rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs text-neutral-500 dark:text-neutral-400">
               Source Donor Graft Selected for Crossmatch
@@ -631,7 +631,7 @@ export const InventoryMatchingView: React.FC<InventoryMatchingViewProps> = ({
             <div
               key={patient.id}
               data-testid={`match-candidate-${patient.id}`}
-              className={`bg-white dark:bg-[#11131A] border rounded-xl p-6 transition-colors ${
+              className={`bg-white dark:bg-[#111114] border rounded-xl p-6 transition-colors shadow-xs ${
                 idx === 0 && isRecommended
                   ? 'border-neutral-900 dark:border-neutral-200'
                   : 'border-neutral-200 dark:border-neutral-800'

@@ -1146,7 +1146,7 @@ export const SystemWorking3DView: React.FC<SystemWorking3DViewProps> = ({
   return (
     <div className="space-y-6" data-testid="system-working-3d-view">
       {/* Top Section Header & Active Mission Sync Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-5">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.08] pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-neutral-500 dark:text-neutral-400">
             <span>06. 3D Hardware & Traffic VAC Digital Twin (Three.js WebGL Simulation)</span>
@@ -1238,7 +1238,7 @@ export const SystemWorking3DView: React.FC<SystemWorking3DViewProps> = ({
               className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                 isSelected
                   ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white shadow-sm'
-                  : 'bg-white dark:bg-[#11131A] border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:border-neutral-400'
+                  : 'bg-white dark:bg-[#111114] border-zinc-200/80 dark:border-white/[0.08] text-zinc-800 dark:text-zinc-200 hover:border-zinc-400'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs font-semibold">
@@ -1362,7 +1362,7 @@ export const SystemWorking3DView: React.FC<SystemWorking3DViewProps> = ({
         {activePreset === 4 && (
           <div
             data-testid="preset-4-hud-sync-panel"
-            className="lg:col-span-5 bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 flex flex-col justify-between space-y-5"
+            className="lg:col-span-5 command-surface rounded-2xl p-6 flex flex-col justify-between space-y-5"
           >
             <div className="space-y-2 border-b border-neutral-200 dark:border-neutral-800 pb-4">
               <div className="flex items-center justify-between text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -1477,7 +1477,7 @@ export const SystemWorking3DView: React.FC<SystemWorking3DViewProps> = ({
       {/* Interactive Step-by-Step Evaluator Explainer Overlay (Steps 1 to 5) */}
       <section
         data-testid="3d-explainer-overlay"
-        className="bg-white dark:bg-[#11131A] border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden"
+        className="command-surface rounded-2xl overflow-hidden"
       >
         <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>

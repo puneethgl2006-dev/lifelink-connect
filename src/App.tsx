@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ActiveCase,
   DemoAccount,
@@ -31,13 +32,12 @@ import {
   INITIAL_TRAFFIC_JUNCTIONS,
   STORAGE_KEY,
 } from './data/seedData';
-import { Sidebar } from './components/Sidebar';
+import { AppShell } from './components/AppShell';
 import { LoginModal } from './components/LoginModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CaseInspectorDrawer } from './components/CaseInspectorDrawer';
 import { DashboardView } from './components/DashboardView';
-import { PatientsView } from './components/PatientsView';
-import { InventoryMatchingView } from './components/InventoryMatchingView';
+import { RecipientsMatchView } from './components/RecipientsMatchView';
 import { LogisticsView } from './components/LogisticsView';
 import { SystemWorking3DView } from './components/SystemWorking3DView';
 import { AlertsMessagesView } from './components/AlertsMessagesView';
@@ -50,6 +50,7 @@ import {
   fetchOsrmStreetRoute,
   interpolateAlongPolyline,
 } from './utils/clinicalMath';
+import { VIEW_TRANSITION_VARIANTS } from './utils/motionConfig';
 
 interface PersistedAppState {
   currentAccount: DemoAccount;
@@ -160,7 +161,8 @@ export default function App() {
   const [inspectedPatientId, setInspectedPatientId] = useState<string | null>(null);
   const [selectedMatchOrganId, setSelectedMatchOrganId] = useState<string>('ORG-309');
   const [selectedLogisticsCaseId, setSelectedLogisticsCaseId] = useState<string>('CASE-8821');
-  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [hardwareOnline, setHardwareOnline] = useState<boolean>(false);
 
   // OSRM Street Polyline & Physics Simulation State
   const [routeWaypoints, setRouteWaypoints] = useState<[number, number][]>(CORRIDOR_WAYPOINTS);
@@ -974,16 +976,6 @@ export default function App() {
     [appState.currentAccount]
   );
 
-  const handleResetDemoData = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem('lifelink_connect_asip143_state_v1');
-    fetch('/api/reset', { method: 'POST' }).catch(() => {});
-    setAppState(getDefaultAppState());
-    setBaselineEtaSeconds(660);
-    setRouteProgressRatio(0.34);
-    setActiveRoute('/dashboard');
-  }, []);
-
   const unreadAlertsCount = appState.alerts.filter((a) => !a.acknowledged).length;
   const inspectedPatient =
     appState.patients.find((p) => p.id === inspectedPatientId) || null;
@@ -993,180 +985,169 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] dark:bg-[#090A0F] text-neutral-900 dark:text-neutral-100 transition-colors duration-200">
-      {/* Top Bar Contract + Ebisawa Architectural Surgeon Ribbon */}
-      <Sidebar
-        activeRoute={activeRoute}
-        onNavigate={setActiveRoute}
-        currentUser={appState.currentAccount}
-        onOpenLoginModal={() => setIsLoginModalOpen(true)}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onResetDemoData={handleResetDemoData}
-        unreadAlertsCount={unreadAlertsCount}
-        v2iActive={appState.v2iActive}
-        containerTempC={appState.telemetry?.tempCelsius ?? 4.2}
-        isAnomaly={Boolean(
-          appState.telemetry?.anomalyActive ||
-            (appState.telemetry?.tempCelsius ?? 4.2) > 8.0 ||
-            appState.telemetry?.lidSealed === false
-        )}
-        theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-      />
-
-      {/* Full-Width 1440px Ebisawa Swiss-Grid Main Viewport */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-6 lg:px-10 py-8">
+    <AppShell
+      activeRoute={activeRoute}
+      onNavigate={setActiveRoute}
+      currentUser={appState.currentAccount}
+      onOpenLoginModal={() => setIsLoginModalOpen(true)}
+      onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+      unreadAlertsCount={unreadAlertsCount}
+      v2iActive={appState.v2iActive}
+      hardwareOnline={hardwareOnline}
+      theme={theme}
+      onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+    >
+      <AnimatePresence mode="wait">
         {activeRoute === '/dashboard' && (
-          <DashboardView
-            activeCases={appState.activeCases}
-            organs={appState.organs}
-            junctions={appState.junctions}
-            v2iActive={appState.v2iActive}
-            ambulancePosition={ambulancePosition}
-            liveEtaSeconds={liveEtaSeconds}
-            successfulTransplantsCount={appState.successfulTransplantsCount}
-            onNavigate={setActiveRoute}
-            onToggleV2I={handleToggleV2I}
-            onForceExpireOrgan={handleForceExpireDemoOrgan}
-            onInspectCase={(patientId) => setInspectedPatientId(patientId)}
-          />
+          <motion.div
+            key="dashboard"
+            variants={VIEW_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <DashboardView
+              activeCases={appState.activeCases}
+              organs={appState.organs}
+              junctions={appState.junctions}
+              v2iActive={appState.v2iActive}
+              ambulancePosition={ambulancePosition}
+              liveEtaSeconds={liveEtaSeconds}
+              successfulTransplantsCount={appState.successfulTransplantsCount}
+              onNavigate={setActiveRoute}
+              onToggleV2I={handleToggleV2I}
+              onForceExpireOrgan={handleForceExpireDemoOrgan}
+              onInspectCase={(patientId) => setInspectedPatientId(patientId)}
+            />
+          </motion.div>
         )}
 
-        {(activeRoute === '/patients' || activeRoute === '/patients/new') && (
-          <PatientsView
-            patients={appState.patients}
-            initialSubView={activeRoute === '/patients/new' ? 'new' : 'list'}
-            onRegisterPatient={handleRegisterPatient}
-            onNavigate={setActiveRoute}
-            onInspectPatient={(patientId) => setInspectedPatientId(patientId)}
-          />
-        )}
-
-        {(activeRoute === '/inventory' || activeRoute === '/matching') && (
-          <InventoryMatchingView
-            organs={appState.organs}
-            patients={appState.patients}
-            activeTab={activeRoute === '/inventory' ? 'inventory' : 'matching'}
-            selectedOrganId={selectedMatchOrganId}
-            onSelectOrganId={setSelectedMatchOrganId}
-            onNavigate={setActiveRoute}
-            onApproveAndDispatch={handleApproveAndDispatchMatch}
-            onHarvestDonorOrgan={handleHarvestDonorOrgan}
-            onInspectPatient={(patientId) => setInspectedPatientId(patientId)}
-          />
+        {(activeRoute === '/patients' ||
+          activeRoute === '/patients/new' ||
+          activeRoute === '/inventory' ||
+          activeRoute === '/matching') && (
+          <motion.div
+            key="recipients-match"
+            variants={VIEW_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <RecipientsMatchView
+              activeRoute={activeRoute}
+              patients={appState.patients}
+              organs={appState.organs}
+              selectedOrganId={selectedMatchOrganId}
+              onSelectOrganId={setSelectedMatchOrganId}
+              onRegisterPatient={handleRegisterPatient}
+              onNavigate={setActiveRoute}
+              onApproveAndDispatch={handleApproveAndDispatchMatch}
+              onHarvestDonorOrgan={handleHarvestDonorOrgan}
+              onInspectPatient={(patientId) => setInspectedPatientId(patientId)}
+            />
+          </motion.div>
         )}
 
         {activeRoute === '/logistics' && (
-          <LogisticsView
-            activeCases={appState.activeCases}
-            selectedCaseId={selectedLogisticsCaseId}
-            onSelectCaseId={(caseId) => {
-              setSelectedLogisticsCaseId(caseId);
-              const found = appState.activeCases.find((c) => c.id === caseId);
-              if (found?.routeWaypoints && found.routeWaypoints.length >= 2) {
-                setRouteWaypoints(found.routeWaypoints);
-                setRouteDistanceKm(found.distanceKm || 3.4);
-              }
-            }}
-            routeWaypoints={routeWaypoints}
-            routeDistanceKm={routeDistanceKm}
-            routingEngine={routingEngine}
-            routeProgressRatio={routeProgressRatio}
-            onScrubProgress={(ratio) => setRouteProgressRatio(ratio)}
-            simulationSpeed={simulationSpeed}
-            onChangeSimulationSpeed={setSimulationSpeed}
-            onAdvanceMissionStage={handleAdvanceMissionStage}
-            onRecalculateCustomRoute={handleRecalculateCustomRoute}
-            junctions={appState.junctions}
-            v2iActive={appState.v2iActive}
-            ambulancePosition={ambulancePosition}
-            baselineEtaSeconds={baselineEtaSeconds}
-            liveEtaSeconds={liveEtaSeconds}
-            telemetry={appState.telemetry}
-            onToggleV2I={handleToggleV2I}
-            onToggleJunction={handleToggleSingleJunction}
-            onSimulateTempAnomaly={handleSimulateTempAnomaly}
-            onUpdateTelemetryPhysics={handleUpdateTelemetryPhysics}
-            onFireRestTelemetryPacket={handleFireRestTelemetryPacket}
-            activeScenario={activeScenario}
-            onTriggerScenario={handleTriggerScenario}
-            isRerouted={isRerouted}
-            blockedRouteWaypoints={blockedRouteWaypoints}
-            ischemicBufferMinutes={ischemicBufferMinutes}
-          />
+          <motion.div
+            key="logistics"
+            variants={VIEW_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <LogisticsView
+              activeCases={appState.activeCases}
+              selectedCaseId={selectedLogisticsCaseId}
+              onSelectCaseId={(caseId) => {
+                setSelectedLogisticsCaseId(caseId);
+                const found = appState.activeCases.find((c) => c.id === caseId);
+                if (found?.routeWaypoints && found.routeWaypoints.length >= 2) {
+                  setRouteWaypoints(found.routeWaypoints);
+                  setRouteDistanceKm(found.distanceKm || 3.4);
+                }
+              }}
+              routeWaypoints={routeWaypoints}
+              routeDistanceKm={routeDistanceKm}
+              routingEngine={routingEngine}
+              routeProgressRatio={routeProgressRatio}
+              onScrubProgress={(ratio) => setRouteProgressRatio(ratio)}
+              simulationSpeed={simulationSpeed}
+              onChangeSimulationSpeed={setSimulationSpeed}
+              onAdvanceMissionStage={handleAdvanceMissionStage}
+              onRecalculateCustomRoute={handleRecalculateCustomRoute}
+              junctions={appState.junctions}
+              v2iActive={appState.v2iActive}
+              ambulancePosition={ambulancePosition}
+              baselineEtaSeconds={baselineEtaSeconds}
+              liveEtaSeconds={liveEtaSeconds}
+              telemetry={appState.telemetry}
+              onToggleV2I={handleToggleV2I}
+              onToggleJunction={handleToggleSingleJunction}
+              onSimulateTempAnomaly={handleSimulateTempAnomaly}
+              onUpdateTelemetryPhysics={handleUpdateTelemetryPhysics}
+              onFireRestTelemetryPacket={handleFireRestTelemetryPacket}
+              activeScenario={activeScenario}
+              onTriggerScenario={handleTriggerScenario}
+              isRerouted={isRerouted}
+              blockedRouteWaypoints={blockedRouteWaypoints}
+              ischemicBufferMinutes={ischemicBufferMinutes}
+              onHardwareOnlineChange={setHardwareOnline}
+            />
+          </motion.div>
         )}
 
         {activeRoute === '/system-3d' && (
-          <SystemWorking3DView
-            activeCases={appState.activeCases}
-            selectedCaseId={selectedLogisticsCaseId}
-            onSelectCaseId={(caseId) => {
-              setSelectedLogisticsCaseId(caseId);
-              const found = appState.activeCases.find((c) => c.id === caseId);
-              if (found?.routeWaypoints && found.routeWaypoints.length >= 2) {
-                setRouteWaypoints(found.routeWaypoints);
-                setRouteDistanceKm(found.distanceKm || 3.4);
-              }
-            }}
-            telemetry={appState.telemetry}
-            junctions={appState.junctions}
-            v2iActive={appState.v2iActive}
-            liveEtaSeconds={liveEtaSeconds}
-            baselineEtaSeconds={baselineEtaSeconds}
-            routeDistanceKm={routeDistanceKm}
-            activeScenario={activeScenario}
-            onTriggerScenario={handleTriggerScenario}
-          />
+          <motion.div
+            key="system-3d"
+            variants={VIEW_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <SystemWorking3DView
+              activeCases={appState.activeCases}
+              selectedCaseId={selectedLogisticsCaseId}
+              onSelectCaseId={(caseId) => {
+                setSelectedLogisticsCaseId(caseId);
+                const found = appState.activeCases.find((c) => c.id === caseId);
+                if (found?.routeWaypoints && found.routeWaypoints.length >= 2) {
+                  setRouteWaypoints(found.routeWaypoints);
+                  setRouteDistanceKm(found.distanceKm || 3.4);
+                }
+              }}
+              telemetry={appState.telemetry}
+              junctions={appState.junctions}
+              v2iActive={appState.v2iActive}
+              liveEtaSeconds={liveEtaSeconds}
+              baselineEtaSeconds={baselineEtaSeconds}
+              routeDistanceKm={routeDistanceKm}
+              activeScenario={activeScenario}
+              onTriggerScenario={handleTriggerScenario}
+            />
+          </motion.div>
         )}
 
         {(activeRoute === '/alerts' || activeRoute === '/messages') && (
-          <AlertsMessagesView
-            alerts={appState.alerts}
-            messages={appState.messages}
-            currentUser={appState.currentAccount}
-            activeTab={activeRoute === '/alerts' ? 'alerts' : 'messages'}
-            onNavigate={setActiveRoute}
-            onAcknowledgeAlert={handleAcknowledgeAlert}
-            onSendMessage={handleSendMessage}
-          />
+          <motion.div
+            key="comms"
+            variants={VIEW_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <AlertsMessagesView
+              alerts={appState.alerts}
+              messages={appState.messages}
+              currentUser={appState.currentAccount}
+              activeTab={activeRoute === '/alerts' ? 'alerts' : 'messages'}
+              onNavigate={setActiveRoute}
+              onAcknowledgeAlert={handleAcknowledgeAlert}
+              onSendMessage={handleSendMessage}
+            />
+          </motion.div>
         )}
-      </main>
-
-      {/* Clean Minimal Institutional Footer */}
-      <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#090A0F] mt-12">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-neutral-900 dark:text-neutral-200">LifeLink Connect</span>
-            <span aria-hidden="true">·</span>
-            <span>ASIP_143 Full-Stack Organ Allocation & V2I Green Corridor System</span>
-            <span aria-hidden="true">·</span>
-            <span>Bengaluru South Zone</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveRoute('/patients')}
-              className="hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              Recipient Registry
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRoute('/matching')}
-              className="hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              Multi-Criteria Crossmatch
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveRoute('/logistics')}
-              className="hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              V2I Corridor & ESP32 Lab
-            </button>
-          </div>
-        </div>
-      </footer>
+      </AnimatePresence>
 
       {/* Operator Session Auth Switcher Modal */}
       <LoginModal
@@ -1206,6 +1187,6 @@ export default function App() {
         onDeletePatient={handleDeletePatient}
         onNavigate={setActiveRoute}
       />
-    </div>
+    </AppShell>
   );
 }

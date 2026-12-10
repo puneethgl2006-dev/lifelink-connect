@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { CheckCircle2, KeyRound, Lock, ShieldCheck, UserCheck, X } from 'lucide-react';
 import { DEMO_ACCOUNTS } from '../data/seedData';
 import { DemoAccount } from '../types/lifelink';
+import { SPRING_APPLE } from '../utils/motionConfig';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -60,9 +62,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
     >
-      <div className="clinical-card w-full max-w-lg rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={SPRING_APPLE}
+        className="command-surface w-full max-w-lg rounded-2xl p-6 shadow-2xl"
+      >
         <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 uppercase tracking-wider font-semibold">
@@ -212,7 +219,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   );
 };
